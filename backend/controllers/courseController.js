@@ -4,6 +4,8 @@ const Course = require('../models/Course');
 const Category = require('../models/Category');
 const {
   privatePreviewsDir,
+  isCloudinaryRef,
+  streamCloudinaryPdf,
   resolveSafePrivatePath,
   verifyPdfMagicBytes,
 } = require('../utils/pdfStorage');
@@ -197,9 +199,13 @@ exports.getCoursePreview = async (req, res, next) => {
 
     let previewPdfUrl = null;
     if (course.previewPdfReference) {
-      const safePreviewPath = resolveSafePrivatePath(course.previewPdfReference, privatePreviewsDir);
-      if (safePreviewPath && fs.existsSync(safePreviewPath)) {
+      if (isCloudinaryRef(course.previewPdfReference)) {
         previewPdfUrl = `/api/courses/${course.slug}/preview-file`;
+      } else {
+        const safePreviewPath = resolveSafePrivatePath(course.previewPdfReference, privatePreviewsDir);
+        if (safePreviewPath && fs.existsSync(safePreviewPath)) {
+          previewPdfUrl = `/api/courses/${course.slug}/preview-file`;
+        }
       }
     }
 
@@ -233,6 +239,13 @@ exports.streamPreviewPdf = async (req, res, next) => {
       return res.status(404).json({
         success: false,
         message: 'Sample preview PDF is not available for this course.',
+      });
+    }
+
+    if (isCloudinaryRef(course.previewPdfReference)) {
+      return await streamCloudinaryPdf(course.previewPdfReference, res, next, {
+        contentDisposition: `inline; filename="${course.slug}-preview.pdf"`,
+        cacheControl: 'public, max-age=300',
       });
     }
 

@@ -9,18 +9,19 @@ const getRazorpayConfig = () => {
     keySecret,
     isConfigured: Boolean(keyId && keySecret),
     isTestMode: keyId.startsWith('rzp_test_'),
+    isLiveMode: keyId.startsWith('rzp_live_'),
   };
 };
 
 const getRazorpayClient = () => {
-  const { keyId, keySecret, isConfigured, isTestMode } = getRazorpayConfig();
+  const { keyId, keySecret, isConfigured, isTestMode, isLiveMode } = getRazorpayConfig();
   if (!isConfigured) {
     const err = new Error('Razorpay credentials are not configured.');
     err.statusCode = 503;
     throw err;
   }
-  if (!isTestMode) {
-    const err = new Error('Razorpay must be configured in TEST MODE (rzp_test_).');
+  if (!isTestMode && !isLiveMode) {
+    const err = new Error('Razorpay key ID must start with rzp_test_ or rzp_live_.');
     err.statusCode = 503;
     throw err;
   }

@@ -2,7 +2,7 @@ const fs = require('fs');
 const mongoose = require('mongoose');
 const Course = require('../models/Course');
 const Order = require('../models/Order');
-const { verifyPdfMagicBytes } = require('../utils/pdfStorage');
+const { verifyPdfMagicBytes, uploadPdfToStorage } = require('../utils/pdfStorage');
 const { logAdminAction } = require('../utils/adminLogger');
 
 const safeRegex = (val) =>
@@ -190,14 +190,19 @@ exports.uploadCoursePdfFile = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Uploaded file failed PDF signature check.' });
     }
 
+    const storedReference = await uploadPdfToStorage(req.file.path, {
+      folder: 'softoria-courses/pdfs',
+      publicId: `course-${req.params.id}-${Date.now()}.pdf`,
+    });
+
     const updated = await Course.findByIdAndUpdate(
       req.params.id,
-      { $set: { pdfFileReference: req.file.filename } },
+      { $set: { pdfFileReference: storedReference } },
       { new: true }
     ).select('_id title');
 
     if (!updated) {
-      fs.unlinkSync(req.file.path);
+      if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
       return res.status(404).json({ success: false, message: 'Course not found.' });
     }
 
@@ -230,14 +235,19 @@ exports.uploadPreviewPdfFile = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Uploaded file failed PDF signature check.' });
     }
 
+    const storedReference = await uploadPdfToStorage(req.file.path, {
+      folder: 'softoria-courses/previews',
+      publicId: `preview-${req.params.id}-${Date.now()}.pdf`,
+    });
+
     const updated = await Course.findByIdAndUpdate(
       req.params.id,
-      { $set: { previewPdfReference: req.file.filename } },
+      { $set: { previewPdfReference: storedReference } },
       { new: true }
     ).select('_id title');
 
     if (!updated) {
-      fs.unlinkSync(req.file.path);
+      if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
       return res.status(404).json({ success: false, message: 'Course not found.' });
     }
 

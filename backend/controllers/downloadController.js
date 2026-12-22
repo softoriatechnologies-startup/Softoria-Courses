@@ -4,6 +4,8 @@ const Course = require('../models/Course');
 const Order = require('../models/Order');
 const Download = require('../models/Download');
 const {
+  isCloudinaryRef,
+  streamCloudinaryPdf,
   resolveSafePrivatePath,
   verifyPdfMagicBytes,
   sanitizeDownloadFilename,
@@ -70,6 +72,27 @@ exports.downloadCoursePdf = async (req, res, next) => {
       }
     }
 
+    const downloadName = sanitizeDownloadFilename(course.slug || course.title);
+
+    res.on('finish', () => {
+      if (authorizedOrder && res.statusCode < 400) {
+        Download.create({
+          user: req.user._id,
+          course: course._id,
+          order: authorizedOrder._id,
+          downloadedAt: new Date(),
+          downloadStatus: 'success',
+        }).catch(() => {});
+      }
+    });
+
+    if (isCloudinaryRef(course.pdfFileReference)) {
+      return await streamCloudinaryPdf(course.pdfFileReference, res, next, {
+        contentDisposition: `attachment; filename="${downloadName}"`,
+        cacheControl: 'no-store',
+      });
+    }
+
     const safePath = resolveSafePrivatePath(course.pdfFileReference);
     if (!safePath) {
       return res.status(404).json({
@@ -95,7 +118,6 @@ exports.downloadCoursePdf = async (req, res, next) => {
       });
     }
 
-    const downloadName = sanitizeDownloadFilename(course.slug || course.title);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
     res.setHeader('Content-Length', stat.size);
@@ -108,18 +130,6 @@ exports.downloadCoursePdf = async (req, res, next) => {
         next(err);
       } else {
         res.destroy();
-      }
-    });
-
-    res.on('finish', () => {
-      if (authorizedOrder) {
-        Download.create({
-          user: req.user._id,
-          course: course._id,
-          order: authorizedOrder._id,
-          downloadedAt: new Date(),
-          downloadStatus: 'success',
-        }).catch(() => {});
       }
     });
 

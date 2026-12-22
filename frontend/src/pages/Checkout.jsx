@@ -167,7 +167,7 @@ export default function Checkout() {
 
           <div className="flex items-start gap-2 rounded-lg border border-brand-gold/30 bg-brand-gold/10 p-3 text-xs text-brand-gold">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>Secured by Razorpay (Test Mode). Access is granted only after backend signature verification.</span>
+            <span>Secured by Razorpay. Access is granted only after backend signature verification.</span>
           </div>
 
           {error && <p className="text-xs text-red-400">{error}</p>}
