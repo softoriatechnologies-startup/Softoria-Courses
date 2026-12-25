@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
@@ -36,6 +36,16 @@ import {
   DigitalDeliveryPolicy,
 } from './pages/LegalPages';
 
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname, search]);
+
+  return null;
+}
+
 function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-brand-bg text-brand-text">
@@ -51,6 +61,7 @@ function PublicLayout() {
 export default function App() {
   return (
     <Router>
+      <ScrollToTop />
       <AuthProvider>
         <CartProvider>
           <Toaster

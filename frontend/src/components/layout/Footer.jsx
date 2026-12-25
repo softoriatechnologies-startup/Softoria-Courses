@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom';
 import BrandLogo from '../ui/BrandLogo';
 
 export default function Footer() {
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  };
+
   return (
     <footer className="border-t border-brand-border bg-brand-surface text-brand-muted">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 lg:grid-cols-4 sm:px-6 lg:px-8">
@@ -16,11 +20,11 @@ export default function Footer() {
         <div className="col-span-1">
           <h3 className="mb-3 text-sm font-semibold text-brand-text">Quick Links</h3>
           <ul className="space-y-2 text-xs">
-            <li><Link to="/" className="inline-block py-0.5 hover:text-brand-gold transition-colors">Home</Link></li>
-            <li><Link to="/courses" className="inline-block py-0.5 hover:text-brand-gold transition-colors">Explore Courses</Link></li>
-            <li><Link to="/about" className="inline-block py-0.5 hover:text-brand-gold transition-colors">About Us</Link></li>
-            <li><Link to="/contact" className="inline-block py-0.5 hover:text-brand-gold transition-colors">Contact</Link></li>
-            <li><Link to="/faq" className="inline-block py-0.5 hover:text-brand-gold transition-colors">FAQ</Link></li>
+            <li><Link to="/" onClick={scrollToTop} className="inline-block py-0.5 hover:text-brand-gold transition-colors">Home</Link></li>
+            <li><Link to="/courses" onClick={scrollToTop} className="inline-block py-0.5 hover:text-brand-gold transition-colors">Explore Courses</Link></li>
+            <li><Link to="/about" onClick={scrollToTop} className="inline-block py-0.5 hover:text-brand-gold transition-colors">About Us</Link></li>
+            <li><Link to="/contact" onClick={scrollToTop} className="inline-block py-0.5 hover:text-brand-gold transition-colors">Contact</Link></li>
+            <li><Link to="/faq" onClick={scrollToTop} className="inline-block py-0.5 hover:text-brand-gold transition-colors">FAQ</Link></li>
           </ul>
         </div>
 
