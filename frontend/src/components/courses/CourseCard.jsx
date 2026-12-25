@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, FileText, ShoppingCart } from 'lucide-react';
+import { toast } from 'sonner';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
 import Button from '../ui/Button';
@@ -14,8 +15,11 @@ export default function CourseCard({ course }) {
     try {
       await addToCart(course._id);
       setAddedMsg('Added');
+      toast.success(`"${course.title}" added to cart`);
     } catch (err) {
-      setAddedMsg(err.response?.data?.message?.includes('already') ? 'In Cart' : 'Error');
+      const msg = err.response?.data?.message || 'Unable to add course to cart.';
+      setAddedMsg(msg.includes('already') ? 'In Cart' : 'Error');
+      toast.error(msg);
     }
   };
   const hasDiscount =
@@ -24,15 +28,15 @@ export default function CourseCard({ course }) {
     course.discountPrice < course.price;
 
   return (
-    <Card className="flex flex-col justify-between transition-colors hover:border-brand-gold/50">
+    <Card className="group flex h-full flex-col justify-between rounded-2xl transition-all duration-200 hover:-translate-y-1 motion-reduce:hover:translate-y-0 hover:border-brand-gold/60 hover:shadow-lg hover:shadow-brand-gold/10">
       <div className="space-y-3">
-        <div className="flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-brand-border bg-brand-bg">
+        <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-brand-border bg-brand-bg">
           {course.thumbnail ? (
             <img
               src={course.thumbnail}
               alt={course.title}
               loading="lazy"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none"
             />
           ) : (
             <div className="flex flex-col items-center gap-2 text-brand-gold">

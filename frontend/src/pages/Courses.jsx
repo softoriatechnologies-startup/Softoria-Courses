@@ -36,7 +36,7 @@ export default function Courses() {
         setPagination(res.pagination || { page: 1, pages: 1, total: 0 });
       })
       .catch(() => {
-        if (active) setError('Unable to load courses. Ensure backend and MongoDB Atlas are connected.');
+        if (active) setError('Unable to load courses right now. Please try again later.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -55,11 +55,51 @@ export default function Courses() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-brand-text">Course Catalogue</h1>
+        <h1 className="text-3xl font-extrabold text-brand-text sm:text-4xl">Course Catalogue</h1>
         <p className="mt-1 text-sm text-brand-muted">
           Browse structured, downloadable PDF programming courses.
         </p>
       </div>
+
+      {/* CATEGORY PILLS */}
+      {categories.length > 0 && (
+        <div
+          className="mb-6 flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter courses by category"
+        >
+          <button
+            type="button"
+            aria-pressed={!category}
+            onClick={() => updateParam('category', '')}
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold ${
+              !category
+                ? 'bg-brand-gold text-brand-bg shadow-sm'
+                : 'border border-brand-border bg-brand-surface text-brand-muted hover:border-brand-gold/60 hover:text-brand-text'
+            }`}
+          >
+            All Categories
+          </button>
+          {categories.map((c) => {
+            const active = category === c.slug;
+            return (
+              <button
+                key={c._id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => updateParam('category', active ? '' : c.slug)}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold ${
+                  active
+                    ? 'bg-brand-gold text-brand-bg shadow-sm'
+                    : 'border border-brand-border bg-brand-surface text-brand-muted hover:border-brand-gold/60 hover:text-brand-text'
+                }`}
+              >
+                {c.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* FILTERS */}
       <Card className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

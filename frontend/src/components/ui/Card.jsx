@@ -1,11 +1,19 @@
 import React from 'react';
+import { cn } from '../../lib/utils';
 
-export default function Card({ children, className = '' }) {
+const Card = React.forwardRef(function Card({ children, className, ...props }, ref) {
   return (
     <div
-      className={`rounded-xl border border-brand-border bg-brand-surface p-6 ${className}`}
+      ref={ref}
+      className={cn(
+        'rounded-2xl border border-brand-border bg-brand-surface/95 p-6 shadow-sm shadow-black/30 backdrop-blur-sm transition-all duration-200',
+        className
+      )}
+      {...props}
     >
       {children}
     </div>
   );
-}
+});
+
+export default Card;

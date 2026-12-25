@@ -1,5 +1,11 @@
 import React from 'react';
-import Card from '../components/ui/Card';
+import Badge from '../components/ui/Badge';
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from '../components/ui/accordion';
 
 const faqs = [
   { q: 'How are the courses delivered?', a: 'All courses are delivered as downloadable PDF files accessible from your learning dashboard after purchase.' },
@@ -12,16 +18,25 @@ const faqs = [
 
 export default function FAQ() {
   return (
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-14 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-extrabold text-brand-text">Frequently Asked Questions</h1>
-      <div className="space-y-4">
-        {faqs.map((item) => (
-          <Card key={item.q} className="space-y-2">
-            <h2 className="text-base font-bold text-brand-gold">{item.q}</h2>
-            <p className="text-sm text-brand-muted">{item.a}</p>
-          </Card>
-        ))}
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-14 sm:px-6 lg:px-8">
+      <div className="space-y-2 text-center">
+        <Badge>Help Center</Badge>
+        <h1 className="text-3xl font-extrabold text-brand-text sm:text-4xl">
+          Frequently Asked Questions
+        </h1>
+        <p className="text-sm text-brand-muted">
+          Everything you need to know about our downloadable programming courses.
+        </p>
       </div>
+
+      <Accordion type="single" collapsible defaultValue="item-0" className="space-y-3">
+        {faqs.map((item, idx) => (
+          <AccordionItem key={item.q} value={`item-${idx}`}>
+            <AccordionTrigger>{item.q}</AccordionTrigger>
+            <AccordionContent>{item.a}</AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import { AuthProvider } from './context/AuthContext';
@@ -39,7 +40,7 @@ function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-brand-bg text-brand-text">
       <Navbar />
-      <main className="flex-1">
+      <main className="flex-1 pt-20 sm:pt-24">
         <Outlet />
       </main>
       <Footer />
@@ -52,6 +53,17 @@ export default function App() {
     <Router>
       <AuthProvider>
         <CartProvider>
+          <Toaster
+            theme="dark"
+            position="bottom-right"
+            toastOptions={{
+              style: {
+                background: '#151515',
+                border: '1px solid #27272A',
+                color: '#F5F5F5',
+              },
+            }}
+          />
           <Routes>
             <Route element={<PublicLayout />}>
               <Route path="/" element={<Home />} />
