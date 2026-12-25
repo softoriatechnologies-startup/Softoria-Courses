@@ -11,6 +11,12 @@ import {
   FileText,
   Eye,
   ListChecks,
+  ExternalLink,
+  Code2,
+  Globe,
+  ShoppingBag,
+  Cpu,
+  Workflow,
 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -55,6 +61,14 @@ const insideEveryCourse = [
     title: 'Dashboard Re-Downloads',
     desc: 'Access purchased PDFs from your learning dashboard for offline reading across devices.',
   },
+];
+
+const softoriaServices = [
+  { icon: Globe, label: 'Websites & Web Apps' },
+  { icon: ShoppingBag, label: 'eCommerce' },
+  { icon: Layers, label: 'SaaS' },
+  { icon: Code2, label: 'ERP / CRM' },
+  { icon: Workflow, label: 'API Integration & Automation' },
 ];
 
 const steps = [
@@ -298,6 +312,74 @@ export default function Home() {
           <Card className="rounded-2xl text-sm text-brand-muted">
             Verified student reviews submitted after course completion will be published here once approved by an administrator.
           </Card>
+        </Reveal>
+      </section>
+
+      {/* SOFTORIA TECHNOLOGIES */}
+      <section
+        aria-labelledby="softoria-technologies-heading"
+        className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+      >
+        <Reveal>
+          <div className="relative overflow-hidden rounded-3xl border border-brand-border bg-gradient-to-br from-brand-surface via-brand-surface/80 to-brand-bg p-6 sm:p-10 lg:p-12">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand-gold/10 blur-3xl"
+            />
+            <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+              <div className="space-y-4 lg:col-span-7">
+                <Badge>
+                  <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>About Softoria Technologies</span>
+                </Badge>
+                <h2
+                  id="softoria-technologies-heading"
+                  className="text-2xl font-bold tracking-tight text-brand-text sm:text-3xl"
+                >
+                  Custom Software &amp; Modern Web Applications for Growing Businesses
+                </h2>
+                <p className="max-w-2xl text-sm leading-relaxed text-brand-muted sm:text-base">
+                  Softoria Technologies builds customized software and modern web applications that help businesses simplify operations and grow with confidence—from customer-facing websites to full-scale enterprise platforms.
+                </p>
+                <div className="pt-2">
+                  <Button asChild variant="primary" size="lg" className="w-full sm:w-auto">
+                    <a
+                      href="https://softoria-technologies.web.app"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>Visit Softoria Technologies</span>
+                      <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </a>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <Card className="rounded-2xl border-brand-border/80 bg-brand-bg/70 p-5 sm:p-6">
+                  <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-brand-gold">
+                    Core Engineering Services
+                  </p>
+                  <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                    {softoriaServices.map((service) => {
+                      const Icon = service.icon;
+                      return (
+                        <li
+                          key={service.label}
+                          className="flex items-center gap-3 rounded-xl border border-brand-border/70 bg-brand-surface/70 px-3.5 py-2.5 text-sm font-medium text-brand-text"
+                        >
+                          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-brand-gold/30 bg-brand-gold/10 text-brand-gold">
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <span>{service.label}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Card>
+              </div>
+            </div>
+          </div>
         </Reveal>
       </section>
 
