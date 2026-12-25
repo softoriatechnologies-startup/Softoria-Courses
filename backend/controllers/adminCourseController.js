@@ -2,6 +2,7 @@ const fs = require('fs');
 const mongoose = require('mongoose');
 const Course = require('../models/Course');
 const Order = require('../models/Order');
+const Cart = require('../models/Cart');
 const { verifyPdfMagicBytes, uploadPdfToStorage } = require('../utils/pdfStorage');
 const { logAdminAction } = require('../utils/adminLogger');
 
@@ -272,16 +273,11 @@ exports.deleteCourse = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Invalid course ID.' });
     }
 
-    const hasOrders = await Order.exists({ 'items.course': req.params.id });
-    if (hasOrders) {
-      return res.status(409).json({
-        success: false,
-        message: 'Cannot delete a course with existing orders. Unpublish it instead.',
-      });
-    }
-
     const deleted = await Course.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ success: false, message: 'Course not found.' });
+
+    // Remove deleted course from any active carts while keeping historical Order snapshots intact
+    await Cart.updateMany({}, { $pull: { items: { course: req.params.id } } });
 
     await logAdminAction({
       adminId: req.user._id,
