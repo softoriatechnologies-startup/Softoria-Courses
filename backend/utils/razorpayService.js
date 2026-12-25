@@ -1,10 +1,38 @@
 const crypto = require('crypto');
 const Razorpay = require('razorpay');
 
+const getRazorpayMode = () => {
+  const explicitMode = String(process.env.RAZORPAY_MODE || '').trim().toLowerCase();
+  if (explicitMode === 'live' || explicitMode === 'test') {
+    return explicitMode;
+  }
+  return process.env.NODE_ENV === 'production' ? 'live' : 'test';
+};
+
 const getRazorpayConfig = () => {
-  const keyId = process.env.RAZORPAY_KEY_ID || '';
-  const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+  const mode = getRazorpayMode();
+  const modeKeyId =
+    mode === 'live' ? process.env.RAZORPAY_LIVE_KEY_ID : process.env.RAZORPAY_TEST_KEY_ID;
+  const modeKeySecret =
+    mode === 'live' ? process.env.RAZORPAY_LIVE_KEY_SECRET : process.env.RAZORPAY_TEST_KEY_SECRET;
+
+  // Prefer a complete mode-specific pair, then fall back to a complete generic pair
+  // so we never mix a key ID from one pair with a secret from another.
+  let keyId = '';
+  let keySecret = '';
+  if (modeKeyId && modeKeySecret) {
+    keyId = modeKeyId;
+    keySecret = modeKeySecret;
+  } else if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
+    keyId = process.env.RAZORPAY_KEY_ID;
+    keySecret = process.env.RAZORPAY_KEY_SECRET;
+  } else {
+    keyId = modeKeyId || process.env.RAZORPAY_KEY_ID || '';
+    keySecret = modeKeySecret || process.env.RAZORPAY_KEY_SECRET || '';
+  }
+
   return {
+    mode,
     keyId,
     keySecret,
     isConfigured: Boolean(keyId && keySecret),

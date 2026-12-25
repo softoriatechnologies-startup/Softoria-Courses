@@ -3,6 +3,7 @@ const Cart = require('../models/Cart');
 const Course = require('../models/Course');
 const Order = require('../models/Order');
 const { buildPricingSummary } = require('../services/pricingService');
+const { getRazorpayConfig } = require('../utils/razorpayService');
 
 exports.prepareCheckout = async (req, res, next) => {
   try {
@@ -59,6 +60,8 @@ exports.prepareCheckout = async (req, res, next) => {
       });
     }
 
+    const { isConfigured, isLiveMode } = getRazorpayConfig();
+
     res.status(200).json({
       success: true,
       data: {
@@ -67,8 +70,10 @@ exports.prepareCheckout = async (req, res, next) => {
           email: req.user.email,
         },
         orderSummary: summary,
-        paymentReady: false,
-        stageNotice: 'Checkout prepared. Razorpay payment integration will be enabled in Stage 7.',
+        paymentReady: isConfigured,
+        stageNotice: isConfigured
+          ? `Checkout prepared. Ready for Razorpay ${isLiveMode ? 'live' : 'test'} payment.`
+          : 'Checkout prepared. Razorpay credentials are not configured.',
       },
     });
   } catch (error) {
