@@ -24,6 +24,8 @@ const orderSchema = new mongoose.Schema(
     razorpayOrderId: { type: String, default: null, index: true },
     cartSignature: { type: String, default: null, index: true },
     paidAt: { type: Date, default: null },
+    isManualGrant: { type: Boolean, default: false },
+    grantedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     orderStatus: {
       type: String,
       enum: ['created', 'confirmed', 'cancelled', 'refunded'],

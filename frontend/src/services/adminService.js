@@ -34,6 +34,10 @@ export const adminService = {
   getCustomer: (id) => api.get(`/admin/customers/${id}`).then((r) => r.data),
   toggleCustomerStatus: (id, isActive) =>
     api.patch(`/admin/customers/${id}/status`, { isActive }).then((r) => r.data),
+  grantCustomerCourse: (customerId, courseId) =>
+    api.post(`/admin/customers/${customerId}/courses`, { courseId }).then((r) => r.data),
+  revokeCustomerCourse: (customerId, courseId) =>
+    api.delete(`/admin/customers/${customerId}/courses/${courseId}`).then((r) => r.data),
   // Orders & Payments
   listOrders: (params = {}) => api.get('/admin/orders', { params }).then((r) => r.data),
   listPayments: (params = {}) => api.get('/admin/payments', { params }).then((r) => r.data),

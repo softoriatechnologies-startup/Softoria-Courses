@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const Course = require('../models/Course');
 const Order = require('../models/Order');
 const Payment = require('../models/Payment');
 const Coupon = require('../models/Coupon');
@@ -62,11 +63,190 @@ exports.getCustomerDetails = async (req, res, next) => {
     if (!customer) return res.status(404).json({ success: false, message: 'Customer not found.' });
 
     const [orders, downloads] = await Promise.all([
-      Order.find({ user: customer._id }).sort({ createdAt: -1 }).lean(),
+      Order.find({ user: customer._id })
+        .populate('items.course', 'title slug')
+        .sort({ createdAt: -1 })
+        .lean(),
       Download.find({ user: customer._id }).populate('course', 'title slug').sort({ downloadedAt: -1 }).lean(),
     ]);
 
-    res.status(200).json({ success: true, data: { customer, orders, downloads } });
+    const enrolledMap = new Map();
+    orders.forEach((order) => {
+      if (order.paymentStatus !== 'paid' || order.orderStatus !== 'confirmed') return;
+      (order.items || []).forEach((item) => {
+        const courseObj = item.course && typeof item.course === 'object' ? item.course : null;
+        const cid = String(courseObj ? courseObj._id : item.course || '');
+        if (!cid || enrolledMap.has(cid)) return;
+        enrolledMap.set(cid, {
+          courseId: cid,
+          title: courseObj?.title || item.title,
+          slug: courseObj?.slug || '',
+          isManualGrant: Boolean(order.isManualGrant),
+          grantedAt: order.paidAt || order.createdAt,
+          orderId: order._id,
+        });
+      });
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        customer,
+        orders,
+        downloads,
+        enrolledCourses: Array.from(enrolledMap.values()),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.grantCourseToCustomer = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { courseId } = req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid customer ID.' });
+    }
+    if (!courseId || !mongoose.Types.ObjectId.isValid(courseId)) {
+      return res.status(400).json({ success: false, message: 'Valid courseId is required.' });
+    }
+
+    const [customer, course] = await Promise.all([
+      User.findById(id).select('_id name email role'),
+      Course.findById(courseId).select('_id title slug isPublished'),
+    ]);
+
+    if (!customer) {
+      return res.status(404).json({ success: false, message: 'Customer not found.' });
+    }
+    if (customer.role !== 'customer') {
+      return res.status(400).json({ success: false, message: 'Courses can only be granted to student accounts.' });
+    }
+    if (!course) {
+      return res.status(404).json({ success: false, message: 'Course not found.' });
+    }
+
+    const existingAccess = await Order.findOne({
+      user: customer._id,
+      paymentStatus: 'paid',
+      orderStatus: 'confirmed',
+      'items.course': course._id,
+    }).lean();
+
+    if (existingAccess) {
+      return res.status(409).json({
+        success: false,
+        message: 'Student already has active access to this course.',
+      });
+    }
+
+    const order = await Order.create({
+      user: customer._id,
+      items: [{ course: course._id, title: course.title, priceAtPurchase: 0 }],
+      subtotal: 0,
+      discount: 0,
+      totalAmount: 0,
+      subtotalPaise: 0,
+      discountPaise: 0,
+      totalAmountPaise: 0,
+      currency: 'INR',
+      orderStatus: 'confirmed',
+      paymentStatus: 'paid',
+      paidAt: new Date(),
+      isManualGrant: true,
+      grantedBy: req.user._id,
+    });
+
+    await logAdminAction({
+      adminId: req.user._id,
+      action: 'CUSTOMER_COURSE_GRANT',
+      resourceType: 'Order',
+      resourceId: order._id,
+      details: {
+        customerId: customer._id,
+        customerEmail: customer.email,
+        courseId: course._id,
+        courseTitle: course.title,
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `"${course.title}" granted to ${customer.name}.`,
+      data: order,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.revokeCourseFromCustomer = async (req, res, next) => {
+  try {
+    const { id, courseId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid customer ID.' });
+    }
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      return res.status(400).json({ success: false, message: 'Invalid courseId.' });
+    }
+
+    const customer = await User.findById(id).select('_id name email role').lean();
+    if (!customer) {
+      return res.status(404).json({ success: false, message: 'Customer not found.' });
+    }
+    if (customer.role !== 'customer') {
+      return res.status(400).json({ success: false, message: 'Courses can only be managed for student accounts.' });
+    }
+
+    const activeOrders = await Order.find({
+      user: customer._id,
+      paymentStatus: 'paid',
+      'items.course': courseId,
+    });
+
+    if (activeOrders.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Student does not currently have active access to this course.',
+      });
+    }
+
+    let removedTitle = '';
+    for (const order of activeOrders) {
+      const targetItem = (order.items || []).find((it) => String(it.course) === String(courseId));
+      if (!removedTitle && targetItem?.title) removedTitle = targetItem.title;
+
+      if ((order.items || []).length <= 1) {
+        order.orderStatus = 'cancelled';
+        order.paymentStatus = 'cancelled';
+      } else {
+        order.items = order.items.filter((it) => String(it.course) !== String(courseId));
+      }
+      await order.save();
+    }
+
+    await logAdminAction({
+      adminId: req.user._id,
+      action: 'CUSTOMER_COURSE_REVOKE',
+      resourceType: 'User',
+      resourceId: customer._id,
+      details: {
+        customerEmail: customer.email,
+        courseId,
+        courseTitle: removedTitle,
+        affectedOrders: activeOrders.length,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Course removed from ${customer.name}.`,
+      data: { customerId: customer._id, courseId },
+    });
   } catch (error) {
     next(error);
   }

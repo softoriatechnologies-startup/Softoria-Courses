@@ -23,6 +23,8 @@ const {
   listCustomers,
   getCustomerDetails,
   toggleCustomerStatus,
+  grantCourseToCustomer,
+  revokeCourseFromCustomer,
   listOrders,
   listPayments,
   listCoupons,
@@ -70,6 +72,8 @@ router.delete('/categories/:id', deleteCategory);
 router.get('/customers', listCustomers);
 router.get('/customers/:id', getCustomerDetails);
 router.patch('/customers/:id/status', toggleCustomerStatus);
+router.post('/customers/:id/courses', grantCourseToCustomer);
+router.delete('/customers/:id/courses/:courseId', revokeCourseFromCustomer);
 
 // Orders & Payments (read-only)
 router.get('/orders', listOrders);
