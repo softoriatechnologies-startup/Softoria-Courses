@@ -16,6 +16,16 @@ export const adminService = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }).then((r) => r.data);
   },
+  uploadCoursePdfItem: (id, file, title = '') => {
+    const fd = new FormData();
+    fd.append('pdf', file);
+    if (title) fd.append('title', title);
+    return api.post(`/admin/courses/${id}/pdfs`, fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    }).then((r) => r.data);
+  },
+  deleteCoursePdfItem: (id, pdfId) =>
+    api.delete(`/admin/courses/${id}/pdfs/${pdfId}`).then((r) => r.data),
   uploadPreviewPdf: (id, file) => {
     const fd = new FormData();
     fd.append('pdf', file);

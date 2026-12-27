@@ -33,13 +33,19 @@ export default function CustomerDashboard() {
   const [downloadingId, setDownloadingId] = useState('');
   const [downloadFeedback, setDownloadFeedback] = useState({ type: '', text: '' });
 
-  const handleDownloadPdf = async (course) => {
+  const handleDownloadPdf = async (course, pdfItem = null) => {
+    const key = pdfItem ? `${course._id}:${pdfItem._id}` : course._id;
     if (downloadingId) return;
-    setDownloadingId(course._id);
+    setDownloadingId(key);
     setDownloadFeedback({ type: '', text: '' });
     try {
-      await downloadService.downloadCoursePdf(course._id, course.slug);
-      setDownloadFeedback({ type: 'success', text: `Downloaded "${course.title}" PDF.` });
+      if (pdfItem) {
+        await downloadService.downloadCoursePdfItem(course._id, pdfItem._id, course.slug, pdfItem.title);
+        setDownloadFeedback({ type: 'success', text: `Downloaded "${pdfItem.title}".` });
+      } else {
+        await downloadService.downloadCoursePdf(course._id, course.slug);
+        setDownloadFeedback({ type: 'success', text: `Downloaded "${course.title}" PDF.` });
+      }
     } catch (err) {
       let msg = 'Unable to download PDF right now.';
       if (err.response?.status === 401) {
@@ -192,26 +198,47 @@ export default function CustomerDashboard() {
                 </Card>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {courses.map((c) => (
-                    <Card key={c._id} className="space-y-3">
-                      <h3 className="font-bold text-brand-text">{c.title}</h3>
-                      <p className="text-xs text-brand-muted">{c.shortDescription}</p>
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          variant="primary"
-                          className="text-xs"
-                          disabled={downloadingId === c._id}
-                          onClick={() => handleDownloadPdf(c)}
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          {downloadingId === c._id ? 'Downloading...' : 'Download PDF'}
-                        </Button>
-                        <Link to={`/courses/${c.slug}`}>
-                          <Button variant="secondary" className="text-xs">View Details</Button>
-                        </Link>
-                      </div>
-                    </Card>
-                  ))}
+                  {courses.map((c) => {
+                    const multiPdfs = Array.isArray(c.pdfFiles) ? c.pdfFiles : [];
+                    const showLegacyButton = c.hasLegacyPdf || multiPdfs.length === 0;
+                    return (
+                      <Card key={c._id} className="space-y-3">
+                        <h3 className="font-bold text-brand-text">{c.title}</h3>
+                        <p className="text-xs text-brand-muted">{c.shortDescription}</p>
+                        <div className="flex flex-wrap gap-2">
+                          {showLegacyButton && (
+                            <Button
+                              variant="primary"
+                              className="text-xs"
+                              disabled={downloadingId === c._id}
+                              onClick={() => handleDownloadPdf(c)}
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              {downloadingId === c._id ? 'Downloading...' : 'Download PDF'}
+                            </Button>
+                          )}
+                          {multiPdfs.map((pdf) => {
+                            const itemKey = `${c._id}:${pdf._id}`;
+                            return (
+                              <Button
+                                key={pdf._id}
+                                variant="primary"
+                                className="text-xs"
+                                disabled={downloadingId === itemKey}
+                                onClick={() => handleDownloadPdf(c, pdf)}
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                                {downloadingId === itemKey ? 'Downloading...' : pdf.title}
+                              </Button>
+                            );
+                          })}
+                          <Link to={`/courses/${c.slug}`}>
+                            <Button variant="secondary" className="text-xs">View Details</Button>
+                          </Link>
+                        </div>
+                      </Card>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -246,8 +273,11 @@ export default function CustomerDashboard() {
                 <Card className="text-sm text-brand-muted">No downloads recorded yet.</Card>
               ) : (
                 downloads.map((d) => (
-                  <Card key={d._id} className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-brand-text">{d.course?.title || 'Course PDF'}</span>
+                  <Card key={d._id} className="flex items-center justify-between gap-4">
+                    <span className="text-sm font-semibold text-brand-text">
+                      {d.course?.title || 'Course PDF'}
+                      {d.pdfTitle ? ` — ${d.pdfTitle}` : ''}
+                    </span>
                     <span className="text-xs text-brand-muted">{new Date(d.downloadedAt).toLocaleString()}</span>
                   </Card>
                 ))

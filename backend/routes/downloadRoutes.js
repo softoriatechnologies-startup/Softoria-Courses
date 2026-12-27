@@ -1,6 +1,10 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { downloadCoursePdf, getDownloadHistory } = require('../controllers/downloadController');
+const {
+  downloadCoursePdf,
+  downloadCoursePdfById,
+  getDownloadHistory,
+} = require('../controllers/downloadController');
 const { protect } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -17,5 +21,6 @@ router.use(protect);
 router.get('/history', getDownloadHistory);
 router.get('/my-downloads', getDownloadHistory);
 router.get('/:courseId', downloadLimiter, downloadCoursePdf);
+router.get('/:courseId/:pdfId', downloadLimiter, downloadCoursePdfById);
 
 module.exports = router;

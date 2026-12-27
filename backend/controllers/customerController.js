@@ -106,11 +106,20 @@ exports.getMyCourses = async (req, res, next) => {
     });
 
     const courses = await Course.find({ _id: { $in: Array.from(courseMap.keys()) } })
-      .select('title slug shortDescription thumbnail difficulty pageCount')
+      .select('title slug shortDescription thumbnail difficulty pageCount pdfFiles +pdfFileReference')
       .lean();
 
-    const result = courses.map((c) => ({
+    const result = courses.map(({ pdfFileReference, pdfFiles, ...c }) => ({
       ...c,
+      hasLegacyPdf: Boolean(pdfFileReference),
+      pdfFiles: [...(pdfFiles || [])]
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+        .map((p) => ({
+          _id: p._id,
+          title: p.title,
+          fileSize: p.fileSize || 0,
+          uploadedAt: p.uploadedAt,
+        })),
       purchasedAt: courseMap.get(String(c._id)),
     }));
 

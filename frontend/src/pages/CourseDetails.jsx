@@ -6,6 +6,7 @@ import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import CourseCard from '../components/courses/CourseCard';
 import PdfPreviewModal from '../components/courses/PdfPreviewModal';
+import FormattedDescription from '../components/courses/FormattedDescription';
 import { courseService } from '../services/courseService';
 import { useCart } from '../context/CartContext';
 
@@ -85,7 +86,7 @@ export default function CourseDetails() {
           </div>
 
           <h1 className="text-3xl font-extrabold text-brand-text sm:text-4xl">{course.title}</h1>
-          <p className="text-base leading-relaxed text-brand-muted">{course.description}</p>
+          <FormattedDescription text={course.description} />
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Card className="p-3.5 text-xs">

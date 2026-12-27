@@ -10,6 +10,8 @@ const {
   updateCourse,
   togglePublishCourse,
   uploadCoursePdfFile,
+  addCoursePdfFile,
+  removeCoursePdfFile,
   uploadPreviewPdfFile,
   deleteCourse,
 } = require('../controllers/adminCourseController');
@@ -59,6 +61,8 @@ router.post('/courses', createCourse);
 router.put('/courses/:id', updateCourse);
 router.patch('/courses/:id/publish', togglePublishCourse);
 router.post('/courses/:id/upload-pdf', uploadCoursePdf.single('pdf'), uploadCoursePdfFile);
+router.post('/courses/:id/pdfs', uploadCoursePdf.single('pdf'), addCoursePdfFile);
+router.delete('/courses/:id/pdfs/:pdfId', removeCoursePdfFile);
 router.post('/courses/:id/upload-preview', uploadPreviewPdf.single('pdf'), uploadPreviewPdfFile);
 router.delete('/courses/:id', deleteCourse);
 

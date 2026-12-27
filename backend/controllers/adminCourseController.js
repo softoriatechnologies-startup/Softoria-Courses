@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('path');
 const mongoose = require('mongoose');
 const Course = require('../models/Course');
 const Order = require('../models/Order');
@@ -36,6 +37,25 @@ const sanitizeCoursePayload = (body) => {
   return allowed;
 };
 
+const sanitizePdfListForAdmin = (pdfFiles = []) =>
+  [...pdfFiles]
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+    .map(({ fileReference, ...rest }) => ({
+      _id: rest._id,
+      title: rest.title,
+      originalFilename: rest.originalFilename || '',
+      fileSize: rest.fileSize || 0,
+      sortOrder: rest.sortOrder ?? 0,
+      uploadedAt: rest.uploadedAt,
+    }));
+
+const derivePdfTitle = (rawTitle, originalName) => {
+  const fromBody = String(rawTitle || '').trim();
+  if (fromBody) return fromBody.slice(0, 160);
+  const base = path.basename(String(originalName || 'Course PDF'), path.extname(String(originalName || '')));
+  return (base.trim() || 'Course PDF').slice(0, 160);
+};
+
 exports.listCourses = async (req, res, next) => {
   try {
     const { search = '', category = '', status = '', page = 1, limit = 15 } = req.query;
@@ -53,7 +73,7 @@ exports.listCourses = async (req, res, next) => {
 
     const [courses, total] = await Promise.all([
       Course.find(filter)
-        .select('+pdfFileReference +previewPdfReference')
+        .select('+pdfFileReference +previewPdfReference +pdfFiles.fileReference')
         .populate('category', 'name slug')
         .sort({ createdAt: -1 })
         .skip((pageNum - 1) * limitNum)
@@ -62,11 +82,17 @@ exports.listCourses = async (req, res, next) => {
       Course.countDocuments(filter),
     ]);
 
-    const safeCourses = courses.map(({ pdfFileReference, previewPdfReference, ...rest }) => ({
-      ...rest,
-      hasPdf: Boolean(pdfFileReference),
-      hasPreviewPdf: Boolean(previewPdfReference),
-    }));
+    const safeCourses = courses.map(({ pdfFileReference, previewPdfReference, pdfFiles, ...rest }) => {
+      const safePdfs = sanitizePdfListForAdmin(pdfFiles);
+      return {
+        ...rest,
+        pdfFiles: safePdfs,
+        pdfCount: safePdfs.length + (pdfFileReference ? 1 : 0),
+        hasLegacyPdf: Boolean(pdfFileReference),
+        hasPdf: Boolean(pdfFileReference) || safePdfs.length > 0,
+        hasPreviewPdf: Boolean(previewPdfReference),
+      };
+    });
 
     res.status(200).json({
       success: true,
@@ -84,15 +110,23 @@ exports.getCourseById = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Invalid course ID.' });
     }
     const course = await Course.findById(req.params.id)
-      .select('+pdfFileReference +previewPdfReference')
+      .select('+pdfFileReference +previewPdfReference +pdfFiles.fileReference')
       .populate('category', 'name slug')
       .lean();
     if (!course) return res.status(404).json({ success: false, message: 'Course not found.' });
 
-    const { pdfFileReference, previewPdfReference, ...safe } = course;
+    const { pdfFileReference, previewPdfReference, pdfFiles, ...safe } = course;
+    const safePdfs = sanitizePdfListForAdmin(pdfFiles);
     res.status(200).json({
       success: true,
-      data: { ...safe, hasPdf: Boolean(pdfFileReference), hasPreviewPdf: Boolean(previewPdfReference) },
+      data: {
+        ...safe,
+        pdfFiles: safePdfs,
+        pdfCount: safePdfs.length + (pdfFileReference ? 1 : 0),
+        hasLegacyPdf: Boolean(pdfFileReference),
+        hasPdf: Boolean(pdfFileReference) || safePdfs.length > 0,
+        hasPreviewPdf: Boolean(previewPdfReference),
+      },
     });
   } catch (error) {
     next(error);
@@ -218,6 +252,115 @@ exports.uploadCoursePdfFile = async (req, res, next) => {
     res.status(200).json({ success: true, message: 'Course PDF uploaded securely.', data: { hasPdf: true } });
   } catch (error) {
     if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    next(error);
+  }
+};
+
+exports.addCoursePdfFile = async (req, res, next) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      return res.status(400).json({ success: false, message: 'Invalid course ID.' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'PDF file is required.' });
+    }
+
+    const isPdf = await verifyPdfMagicBytes(req.file.path);
+    if (!isPdf) {
+      fs.unlinkSync(req.file.path);
+      return res.status(400).json({ success: false, message: 'Uploaded file failed PDF signature check.' });
+    }
+
+    const course = await Course.findById(req.params.id).select('_id title pdfFiles');
+    if (!course) {
+      if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      return res.status(404).json({ success: false, message: 'Course not found.' });
+    }
+
+    const storedReference = await uploadPdfToStorage(req.file.path, {
+      folder: 'softoria-courses/pdfs',
+      publicId: `course-${req.params.id}-${Date.now()}-${Math.round(Math.random() * 1e6)}.pdf`,
+    });
+
+    const title = derivePdfTitle(req.body?.title, req.file.originalname);
+    const nextSortOrder = (course.pdfFiles || []).length;
+
+    course.pdfFiles.push({
+      title,
+      fileReference: storedReference,
+      originalFilename: String(req.file.originalname || '').slice(0, 200),
+      fileSize: Number(req.file.size) || 0,
+      sortOrder: nextSortOrder,
+      uploadedAt: new Date(),
+    });
+    await course.save();
+
+    const added = course.pdfFiles[course.pdfFiles.length - 1];
+    await logAdminAction({
+      adminId: req.user._id,
+      action: 'COURSE_PDF_UPLOAD',
+      resourceType: 'Course',
+      resourceId: course._id,
+      details: { title: course.title, pdfTitle: title, pdfId: String(added._id) },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Course PDF added securely.',
+      data: {
+        pdf: {
+          _id: added._id,
+          title: added.title,
+          originalFilename: added.originalFilename,
+          fileSize: added.fileSize,
+          sortOrder: added.sortOrder,
+          uploadedAt: added.uploadedAt,
+        },
+        pdfFiles: sanitizePdfListForAdmin(course.pdfFiles),
+      },
+    });
+  } catch (error) {
+    if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    next(error);
+  }
+};
+
+exports.removeCoursePdfFile = async (req, res, next) => {
+  try {
+    const { id, pdfId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(pdfId)) {
+      return res.status(400).json({ success: false, message: 'Invalid course or PDF ID.' });
+    }
+
+    const course = await Course.findById(id).select('_id title pdfFiles');
+    if (!course) {
+      return res.status(404).json({ success: false, message: 'Course not found.' });
+    }
+
+    const target = course.pdfFiles.id(pdfId);
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'PDF file not found on this course.' });
+    }
+
+    const removedTitle = target.title;
+    course.pdfFiles.pull(pdfId);
+    await course.save();
+
+    await logAdminAction({
+      adminId: req.user._id,
+      action: 'COURSE_PDF_DELETE',
+      resourceType: 'Course',
+      resourceId: course._id,
+      details: { title: course.title, pdfTitle: removedTitle, pdfId },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Course PDF removed.',
+      data: { pdfFiles: sanitizePdfListForAdmin(course.pdfFiles) },
+    });
+  } catch (error) {
     next(error);
   }
 };

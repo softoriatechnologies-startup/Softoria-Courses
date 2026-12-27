@@ -1,5 +1,17 @@
 const mongoose = require('mongoose');
 
+const coursePdfSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true, trim: true, maxlength: 160 },
+    fileReference: { type: String, required: true, select: false },
+    originalFilename: { type: String, default: '', trim: true, maxlength: 200 },
+    fileSize: { type: Number, default: 0, min: 0 },
+    sortOrder: { type: Number, default: 0 },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { _id: true }
+);
+
 const courseSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, maxlength: 160 },
@@ -22,6 +34,7 @@ const courseSchema = new mongoose.Schema(
     prerequisites: [{ type: String, trim: true }],
     courseContents: [{ type: String, trim: true }],
     pdfFileReference: { type: String, default: '', select: false },
+    pdfFiles: { type: [coursePdfSchema], default: [] },
     previewPdfReference: { type: String, default: '', select: false },
     previewPages: [{ type: Number, min: 1 }],
     isPublished: { type: Boolean, default: false },
