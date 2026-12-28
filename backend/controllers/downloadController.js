@@ -139,7 +139,7 @@ exports.downloadCoursePdf = async (req, res, next) => {
     }
 
     const course = await Course.findOne({ _id: courseId, isPublished: true })
-      .select('+pdfFileReference +pdfFiles.fileReference title slug pdfFiles')
+      .select('+pdfFileReference +pdfFiles.fileReference')
       .lean();
 
     if (!course) {
@@ -207,7 +207,7 @@ exports.downloadCoursePdfById = async (req, res, next) => {
     }
 
     const course = await Course.findOne({ _id: courseId, isPublished: true })
-      .select('+pdfFiles.fileReference title slug pdfFiles')
+      .select('+pdfFiles.fileReference')
       .lean();
 
     if (!course) {
